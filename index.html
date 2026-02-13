@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Queen</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --accent: #ff2d55;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            overflow-y: auto; /* Ergonomic scrolling */
+            height: 100%;
+        }
+
+        /* --- HIGH PERFORMANCE CANVAS --- */
+        #star-canvas {
+            position: fixed;
+            top: 0; left: 0; z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- NAVIGATION / HEADER --- */
+        nav {
+            position: fixed;
+            top: 0; width: 100%; padding: 20px;
+            display: flex; justify-content: space-between;
+            z-index: 100; backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .timer-pill {
+            background: var(--accent);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(3rem, 10vw, 6rem);
+            margin-bottom: 1rem;
+            line-height: 1.1;
+        }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 30px;
+            animation: bounce 2s infinite;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        /* --- DYNAMIC CONTENT SECTIONS --- */
+        section {
+            min-height: 100vh;
+            padding: 100px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            backdrop-filter: blur(20px);
+            margin-bottom: 30px;
+        }
+
+        /* --- THE LOVE GRID --- */
+        .love-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+        }
+
+        .reason-box {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .reason-box:active { transform: scale(0.9); background: var(--accent); }
+
+        /* --- THE BIG QUESTION --- */
+        .proposal-zone {
+            position: relative;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .btn-main {
+            padding: 20px 50px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 10;
+            transition: 0.3s;
+        }
+
+        .btn-yes { background: var(--accent); color: white; box-shadow: 0 10px 30px rgba(255, 45, 85, 0.4); }
+        .btn-no { 
+            background: white; color: black; 
+            position: absolute; 
+            padding: 10px 25px; 
+            font-size: 0.9rem;
+        }
+
+        /* --- AUDIO PLAYER UI --- */
+        .audio-player {
+            position: fixed;
+            bottom: 20px; left: 20px;
+            z-index: 1000;
+            display: flex; align-items: center;
+            gap: 10px;
+            background: var(--glass);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 1px solid var(--border);
+        }
+
+        .pulse {
+            width: 10px; height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: glow 1.5s infinite;
+        }
+
+        @keyframes glow { 0% {box-shadow: 0 0 0 0 rgba(255,45,85,0.7);} 100% {box-shadow: 0 0 0 15px rgba(255,45,85,0);} }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-10px);} 60% {transform: translateY(-5px);} }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div style="font-weight: 700; font-size: 1.2rem;">L❤️VE U IRENE</div>
+        <div class="timer-pill" id="together-timer">00D 00H 00M 00S</div>
+    </nav>
+
+    <canvas id="star-canvas"></canvas>
+
+    <div class="audio-player" onclick="toggleMusic()">
+        <div class="pulse"></div>
+        <span id="music-status" style="font-size: 0.7rem; font-weight: 600; letter-spacing: 1px;">PLAY SYMPHONY</span>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mp3">
+    </audio>
+
+    <section class="hero">
+        <p style="color: var(--accent); font-weight: 600; letter-spacing: 5px; margin-bottom: 20px;">EST. 2026</p>
+        <h1 id="hero-title">Beyond the<br><i style="color: var(--accent)">Stars</i>.</h1>
+        <p style="color: var(--text-dim); max-width: 300px;">A digital monument dedicated to the woman who stole my heart.</p>
+	<h1><i style="color: #8cd9e3">Irene</i></h1>
+        <div class="scroll-hint">Scroll to explore</div>
+    </section>
+
+    <section id="memories">
+        <div class="glass-card">
+            <h2 style="margin-bottom: 20px; font-family: 'Playfair Display'">Why You?</h2>
+            <p style="color: var(--text-dim); margin-bottom: 30px;">Tap each heart to reveal the truths I keep in my soul.</p>
+            
+            <div class="love-grid">
+                <div class="reason-box" onclick="reveal(this, 'Your Smile')">❤️</div>
+                <div class="reason-box" onclick="reveal(this, 'Your Kindness')">❤️</div>
+                <div class="reason-box" onclick="reveal(this, 'Your Strength')">❤️</div>
+                <div class="reason-box" onclick="reveal(this, 'Our Future')">❤️</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="proposal">
+        <div class="glass-card" style="text-align: center; border-color: var(--accent);">
+            <h2 style="font-size: 2.5rem; margin-bottom: 20px;">The Final Question</h2>
+            <p style="margin-bottom: 40px; color: var(--text-dim);">I didn't just build this code; I built a promise. Will you spend this Valentine's Day with me?</p>
+            
+            <div class="proposal-zone">
+                <button class="btn-main btn-yes" onclick="celebrate()">YES, ALWAYS</button>
+                <button class="btn-main btn-no" id="no-btn">No</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // 1. DYNAMIC TIMER LOGIC
+        // SET YOUR ANNIVERSARY DATE HERE
+        const anniversary = new Date("2025-01-29T00:00:00").getTime();
+
+        function updateTimer() {
+            const now = new Date().getTime();
+            const diff = now - anniversary;
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('together-timer').innerText = 
+                `${days}D ${hours}H ${mins}M ${secs}S`;
+        }
+        setInterval(updateTimer, 1000);
+
+        // 2. STARFIELD BACKGROUND (HIGH EFFICIENCY)
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function initStars() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            stars = [];
+            for(let i=0; i<150; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2,
+                    velocity: Math.random() * 0.5
+                });
+            }
+        }
+
+        function drawStars() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            ctx.fillStyle = "white";
+            stars.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+                ctx.fill();
+                s.y -= s.velocity;
+                if(s.y < 0) s.y = canvas.height;
+            });
+            requestAnimationFrame(drawStars);
+        }
+        window.addEventListener('resize', initStars);
+        initStars();
+        drawStars();
+
+        // 3. INTERACTIVE REVEALS
+        function reveal(el, text) {
+            el.innerHTML = `<span style="font-size:0.8rem; font-weight:bold">${text}</span>`;
+            el.style.background = "var(--accent)";
+            gsap.from(el, { scale: 1.5, duration: 0.5, ease: "back.out" });
+        }
+
+        // 4. THE NO BUTTON (ERGO LOGIC)
+        const noBtn = document.getElementById('no-btn');
+        noBtn.addEventListener('mouseover', moveBtn);
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveBtn(); });
+
+        function moveBtn() {
+            const x = (Math.random() - 0.5) * 250;
+            const y = (Math.random() - 0.5) * 250;
+            gsap.to(noBtn, { x: x, y: y, duration: 0.3, ease: "power2.out" });
+        }
+
+        // 5. MUSIC CONTROL
+        const music = document.getElementById('bg-music');
+        function toggleMusic() {
+            if(music.paused) {
+                music.play();
+                document.getElementById('music-status').innerText = "PAUSE MUSIC";
+            } else {
+                music.pause();
+                document.getElementById('music-status').innerText = "PLAY MUSIC";
+            }
+        }
+
+        // 6. FINAL CELEBRATION
+        function celebrate() {
+            const duration = 15 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ff2d55', '#ffffff'] });
+                confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ff2d55', '#ffffff'] });
+
+                if (Date.now() < end) { requestAnimationFrame(frame); }
+            }());
+
+            gsap.to(".proposal-zone", {
+                scale: 1.2,
+                duration: 1,
+                innerHTML: "<h2 style='color:var(--accent)'>I LOVE YOU FOREVER!</h2>",
+                ease: "back.out"
+            });
+        }
+
+        // Initial Entry Animation
+        gsap.from("#hero-title", { y: 100, opacity: 0, duration: 1.5, ease: "power4.out", delay: 0.5 });
+    </script>
+</body>
+</html>
